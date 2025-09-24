@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>spro衣装管理サイト</title>
+<style>
+  :root { --bg:#ffffff; --ink:#222; --muted:#666; --line:#e6e6e6; }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1200px;margin:0 auto;padding:16px}
+  h1{font-size:22px;font-weight:700;margin:0}
+  .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+  .search{flex:1 1 360px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fafafa}
+  .search input{flex:1;border:none;background:transparent;font-size:14px;outline:none}
+
+  .filters{display:flex;flex-wrap:wrap;gap:8px}
+  select{padding:6px 10px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:#fafafa}
+
+  main{padding:16px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+  .card{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;cursor:pointer;transition:transform .15s ease, box-shadow .15s ease}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.06)}
+  .thumb { width: 100%; height: 160px; object-fit: contain; display: block; background: #f6f6f6; }
+  .card-body{padding:12px}
+  .name{font-size:14px;font-weight:600;margin:0 0 4px}
+  .desc{font-size:12px;color:var(--muted);margin:0}
+  .meta-info{font-size:11px;color:#444;margin-top:2px;margin-bottom:2px;white-space:pre-line}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+  .modal.open{display:flex}
+  .dialog{background:#fff;border-radius:16px;max-width:920px;width:100%;margin-top:60px;box-shadow:0 30px 80px rgba(0,0,0,.35);display:flex;flex-direction:column}
+  .dialog-head{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;z-index:2}
+  .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #modalTitle{font-size:16px;font-weight:700}
+  #modalSubtitle{font-size:12px;color:var(--muted);margin-top:4px}
+  .close-btn{appearance:none;border:1px solid var(--line);background:#f7f7f7;padding:6px 10px;border-radius:10px;cursor:pointer}
+  .dialog-body{padding:16px}
+
+  /* Slider */
+  .slider{position:relative;border-radius:12px;overflow:hidden}
+  .slides{display:flex;transition:transform .3s ease}
+  .slide{flex:0 0 100%;display:flex;align-items:center;justify-content:center;background:#f4f4f4}
+  .slide img{width:100%;height:auto;max-height:60vh;object-fit:contain}
+  .arrow{position:absolute;top:50%;transform:translateY(-50%);border:none;background:rgba(0,0,0,.5);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer}
+  .arrow.left{left:8px}
+  .arrow.right{right:8px}
+
+  /* Related Items */
+  .related-section{margin-top:20px}
+  .related-title{font-size:14px;font-weight:700;margin-bottom:8px}
+  .related-container{position:relative}
+  .related-track{display:flex;gap:10px;overflow:hidden;transition:transform .3s ease}
+  .related-card{flex:0 0 150px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}
+  .related-card img{width:100%;height:100px;object-fit:cover}
+  .related-body{padding:6px}
+  .related-name{font-size:12px;font-weight:600;margin:0}
+  .related-desc{font-size:11px;color:var(--muted);margin:0}
+  .related-meta{font-size:10px;color:#444;margin-top:2px}
+  .related-arrow{position:absolute;top:40%;transform:translateY(-50%);border:none;background:rgba(0,0,0,.5);color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;z-index:2}
+  .related-arrow.left{left:-12px}
+  .related-arrow.right{right:-12px}
+
+  .storage-link{color:#0073e6;cursor:pointer;text-decoration:underline}
+
+  /* Footer Styles */
+  footer {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 20px;
+    padding: 10px 0;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>SPRO 衣装管理サイト</h1>
+      <div class="top">
+        <div class="search">
+          <input id="searchInput" type="text" placeholder="Search keyword..." />
+        </div>
+        <div class="filters">
+          <select id="filterGender">
+            <option value="">ALL Gender</option>
+            <option>Men</option><option>Women</option><option>Unisex</option><option>Kids</option>
+          </select>
+          <select id="filterCategory">
+            <option value="">ALL Category</option>
+            <option>Outer</option><option>Top</option><option>Bottom</option>
+            <option>Onepiece</option><option>Shoes</option><option>Inner</option><option>Accessory</option>
+          </select>
+          <select id="filterSub"><option value="">ALL Subcategory</option></select>
+          <select id="filterSize"><option value="">ALL Size</option><option>SS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>Free</option></select>
+          <select id="filterColor"><option value="">ALL Color</option></select>
+          <select id="filterMaterial"><option value="">ALL Material</option><option>Cotton</option><option>Polyester</option><option>Wool</option><option>Leather</option></select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="dialog">
+      <div class="dialog-head">
+        <div class="title-row">
+          <div>
+            <div id="modalTitle"></div>
+            <div id="modalSubtitle"></div>
+          </div>
+          <button class="close-btn" id="modalClose">×</button>
+        </div>
+      </div>
+      <div class="dialog-body">
+        <div class="slider">
+          <div class="slides" id="slides"></div>
+          <button class="arrow left" id="prev">&#10094;</button>
+          <button class="arrow right" id="next">&#10095;</button>
+        </div>
+        <div id="modalMeta" style="margin-top:12px;font-size:13px;color:#333;white-space:pre-line"></div>
+
+        <div class="related-section" id="relatedSection" style="display:none">
+          <div class="related-title">Related Items (Same Storage Location)</div>
+          <div class="related-container">
+            <button class="related-arrow left" id="relPrev">&#10094;</button>
+            <div class="related-track" id="relatedTrack"></div>
+            <button class="related-arrow right" id="relNext">&#10095;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-content">
+      <a href="#">Equipment Management Site (Dummy Link)</a><br>
+      © spro costume inc
+    </div>
+  </footer>
+<script>
+const items = [
+  {
+    id: 1,
+    code: "C-001",
+    gender: "Men",
+    category: "Top",
+    type: "T-shirt",
+    size: "M",
+    color: "White",
+    material: "Cotton",
+    name: "白Tシャツ",
+    desc: "テストで掲載中",
+    box: "Box A",
+    image:"images/fuku_2.png",
+    detailImages: [
+     "images/fuku_2.png",
+     "images/fuku_2.png",
+     "images/fuku_2.png",
+     "images/fuku_2.png",
+     "images/fuku_2.png",
+    ]
+  },
+  {
+    id: 2,
+    code: "C-002",
+    gender: "Women",
+    category: "Outer",
+    type: "Coat",
+    size: "L",
+    color: "Black",
+    material: "Wool",
+    name: "ロングコート",
+    desc: "テストで掲載中",
+    box: "Box A",
+    image: "images/fuku_3.png",
+    detailImages: [
+      "images/fuku_3.png",
+      "images/fuku_3.png",
+      "images/fuku_3.png",
+      "images/fuku_3.png",
+      "images/fuku_3.png",
+    ]
+  },
+  {
+    id: 3,
+    code: "C-003",
+    gender: "Unisex",
+    category: "Shoes",
+    type: "Sneaker",
+    size: "XL",
+    color: "White",
+    material: "Polyester",
+    name: "白スニーカー",
+    desc: "テストで掲載中",
+    box: "Box B",
+    image: "images/fuku_4.png",
+    detailImages: [
+      "images/fuku_4.png",
+      "images/fuku_4.png",
+      "images/fuku_4.png",
+      "images/fuku_4.png",
+      "images/fuku_4.png",
+    ]
+  },
+  {
+    id: 4,
+    code: "C-004",
+    gender: "Kids",
+    category: "Accessory",
+    type: "Hat",
+    size: "S",
+    color: "Red",
+    material: "Cotton",
+    name: " kidsの帽子",
+    desc: "テストで掲載中",
+    box: "Box B",
+    image: "images/fuku_5.png",
+    detailImages: [
+     "images/fuku_5.png",
+     "images/fuku_5.png",
+     "images/fuku_5.png",
+     "images/fuku_5.png",
+     "images/fuku_5.png",
+    ]
+  },
+  {
+    id: 5,
+    code: "C-005",
+    gender: "Women",
+    category: "Tops",
+    type: "Sweat",
+    size: "l",
+    color: "gray",
+    material: "cotton",
+    name: "スウェット",
+    desc: "テストで掲載中",
+    box: "Box C",
+    image: "images/fuku_6.png",
+    detailImages: [
+      "images/fuku_6.png",
+      "images/fuku_6.png",
+      "images/fuku_6.png",
+      "images/fuku_6.png",
+      "images/fuku_6.png",
+    ]
+  }
+];
+
+let searchQuery="",gender="",category="",sub="",size="",color="",material="";
+
+// カラーフィルターの選択肢を動的に生成
+function renderColorOptions() {
+  const colorSelect = document.getElementById("filterColor");
+  const colors = [...new Set(items.map(it => it.color))];
+  colorSelect.innerHTML = '<option value="">ALL Color</option>' + colors.map(c => `<option>${c}</option>`).join("");
+}
+renderColorOptions();
+
+function renderSubOptions(){
+  const subSelect=document.getElementById("filterSub");
+  const types=[...new Set(items.map(it=>it.type))];
+  subSelect.innerHTML='<option value="">ALL Subcategory</option>'+types.map(t=>`<option>${t}</option>`).join("");
+}
+renderSubOptions();
+
+function renderCards(){
+  const grid=document.getElementById('grid');
+  grid.innerHTML="";
+  items.filter(it=>{
+    return (!searchQuery||it.name.toLowerCase().includes(searchQuery.toLowerCase())||it.desc.toLowerCase().includes(searchQuery.toLowerCase())||it.box.toLowerCase().includes(searchQuery.toLowerCase())) &&
+           (!gender||it.gender===gender) && (!category||it.category===category) &&
+           (!sub||it.type===sub) && (!size||it.size===size) &&
+           (!color||it.color===color) && (!material||it.material===material);
+  }).forEach(it=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`
+      <img src="${it.image}" class="thumb" alt="${it.name}">
+      <div class="card-body">
+        <p class="name">${it.name}</p>
+        <p class="desc">${it.desc}</p>
+        <p class="meta-info">Gender:${it.gender}</p>
+        <p class="meta-info">Size:${it.size} / Color:${it.color} / Material:${it.material}</p>
+        <p class="meta-info">Code:${it.code}\nStorage Location:${it.box}</p>
+      </div>`;
+    card.onclick=()=>openModal(it);
+    grid.appendChild(card);
+  });
+}
+
+function openModal(it){
+  document.getElementById("modal").classList.add("open");
+  document.getElementById("modalTitle").textContent=it.name;
+  document.getElementById("modalSubtitle").textContent=it.desc;
+  document.getElementById("slides").innerHTML=it.detailImages.map(src=>`<div class="slide"><img src="${src}" alt="${it.name}"></div>`).join("");
+  current=0;currentImages=it.detailImages;updateSlide();
+  document.getElementById("modalMeta").innerHTML=
+  `Gender:${it.gender}\nSize:${it.size} / Color:${it.color} / Material:${it.material}\nCode:${it.code}\nStorage Location: <span class="storage-link" onclick="showRelated('${it.box}',${it.id})">${it.box}</span>`;
+
+  document.getElementById("relatedSection").style.display="none";
+}
+
+function showRelated(box,excludeId){
+  const related=items.filter(r=>r.box===box&&r.id!==excludeId);
+  const relSec=document.getElementById("relatedSection");
+  const relTrack=document.getElementById("relatedTrack");
+  relTrack.innerHTML="";
+  if(related.length){
+    relSec.style.display="block";
+    related.forEach(r=>{
+      const card=document.createElement("div");
+      card.className="related-card";
+      card.innerHTML=`
+        <img src="${r.image}" alt="${r.name}">
+        <div class="related-body">
+          <p class="related-name">${r.name}</p>
+          <p class="related-desc">${r.desc}</p>
+          <p class="related-meta">Size:${r.size}\nCode:${r.code}</p>
+        </div>`;
+      card.onclick=()=>openModal(r);
+      relTrack.appendChild(card);
+    });
+  }
+}
+
+let current=0,currentImages=[];
+function updateSlide(){document.getElementById("slides").style.transform=`translateX(-${current*100}%)`;}
+document.getElementById("prev").onclick=()=>{if(current>0){current--;updateSlide();}};
+document.getElementById("next").onclick=()=>{if(current<currentImages.length-1){current++;updateSlide();}};
+document.getElementById("modalClose").onclick=()=>document.getElementById("modal").classList.remove("open");
+
+// フィルター操作
+document.getElementById("searchInput").oninput=e=>{searchQuery=e.target.value;renderCards();};
+document.getElementById("filterGender").onchange=e=>{gender=e.target.value;renderCards();};
+document.getElementById("filterCategory").onchange=e=>{category=e.target.value;renderCards();};
+document.getElementById("filterSub").onchange=e=>{
+  sub=e.target.value;
+  if(sub){
+    const found=items.find(it=>it.type===sub);
+    if(found) category=found.category;
+    document.getElementById("filterCategory").value=category;
+  }
+  renderCards();
+};
+document.getElementById("filterSize").onchange=e=>{size=e.target.value;renderCards();};
+document.getElementById("filterColor").onchange=e=>{color=e.target.value;renderCards();};
+document.getElementById("filterMaterial").onchange=e=>{material=e.target.value;renderCards();};
+
+renderCards();
+</script>
+</body>
